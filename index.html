@@ -257,13 +257,13 @@
               </button>
               <button type="button" id="delete-frame" title="Delete this frame">Delete</button>
               <span class="toolbar-divider"></span>
-              <button type="button" id="export-frames" title="Export every frame as one sprite sheet">
+              <button type="button" id="export-animation" title="Export every frame as a sprite sheet or an animated GIF">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="M12 3v12" />
                   <path d="m7 10 5 5 5-5" />
                   <path d="M4 20h16" />
                 </svg>
-                Export frames
+                Export
               </button>
             </header>
             <div class="filmstrip" id="filmstrip"></div>
@@ -332,6 +332,21 @@
         <button type="button" id="unsaved-cancel">Cancel</button>
         <button type="button" id="unsaved-discard">Don't save</button>
         <button type="button" id="unsaved-save" class="primary">Save</button>
+      </div>
+    </dialog>
+
+    <dialog id="export-dialog" class="save-dialog">
+      <h2>Export</h2>
+      <div class="choice-list">
+        <button type="button" id="export-frames" title="Every frame in one PNG sprite sheet">
+          Export frames
+        </button>
+        <button type="button" id="export-gif" title="A looping GIF at the current frame rate">
+          Export animated GIF
+        </button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="export-cancel">Cancel</button>
       </div>
     </dialog>
 

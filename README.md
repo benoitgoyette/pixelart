@@ -28,7 +28,7 @@ oval reads as a broken oval.
 **Browser tests** (`tests/e2e`) drive the real app through Playwright and cover
 the behaviour units can't reach: frame-aware undo, drag-to-reorder keeping
 history aligned, playback, the save-first prompts, copying a selection across
-frames, and the bytes of an exported PNG. Each test gets a fresh browser context,
+frames, and the bytes of exported PNGs and GIFs. Each test gets a fresh browser context,
 so `localStorage` starts empty without any clearing — which matters, since
 clearing on every load would also wipe the reloads under test.
 
@@ -109,10 +109,13 @@ eyedropper, select, and duplicate. Keyboard shortcuts: `B` pencil, `E` eraser,
 - All frames share one canvas size, so changing Size starts a fresh animation.
 - 16 / 32 / 64 / 128 canvases, 1–32× zoom, toggleable pixel grid.
 - Transparent by default, with an optional solid background for preview and export.
-- **Export PNG** saves the current frame; **Export frames** saves every frame as
-  one sprite sheet — a horizontal strip of uniform cells, which is what engines
-  slice by frame width. Both honor the 1× / 4× / 8× / 16× scale, use
-  nearest-neighbor, and keep transparency.
+- **Export PNG** saves the current frame. **Export**, above the frames, offers the
+  whole animation two ways: **Export frames** saves one sprite sheet — a
+  horizontal strip of uniform cells, which is what engines slice by frame width —
+  and **Export animated GIF** saves a looping GIF at the chosen frame rate. All of
+  them honor the 1× / 4× / 8× / 16× scale, use nearest-neighbor, and keep
+  transparency. GIF colors are exact up to 256 per frame (255 with transparency);
+  a frame with more, such as an imported photo, is reduced to fit.
 
 **Saving** — work is kept in `localStorage`, in two separate places.
 
@@ -136,6 +139,7 @@ index.html        toolbar, sidebar, canvas stage, filmstrip, save dialog
 src/main.ts       wiring: input, frames, history, persistence, UI state
 src/canvas.ts     PixelDoc (RGBA buffer), Renderer, PNG export
 src/tools.ts      tool definitions, brush stamping, flood fill, shape geometry
+src/gif.ts        animated GIF encoding: color tables, frame timing, LZW
 src/import.ts     image decoding, downsampling to the grid, palette snapping
 src/library.ts    saved animations in localStorage
 src/palette.ts    default palette, saved swatches, color conversion, nearest-palette matching

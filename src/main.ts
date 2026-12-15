@@ -34,6 +34,7 @@ import {
   saveAnimation,
   uniqueName,
 } from './library';
+import { encodeGif } from './gif';
 import {
   FitMode,
   countColors,
@@ -128,6 +129,7 @@ const copyFrom = el<HTMLSelectElement>('copy-from');
 const copyTo = el<HTMLSelectElement>('copy-to');
 const copySingleRow = el<HTMLDivElement>('copy-single-row');
 const copyRangeRow = el<HTMLDivElement>('copy-range-row');
+const exportDialog = el<HTMLDialogElement>('export-dialog');
 const unsavedDialog = el<HTMLDialogElement>('unsaved-dialog');
 const unsavedMessage = el<HTMLParagraphElement>('unsaved-message');
 const libraryDialog = el<HTMLDialogElement>('library-dialog');
@@ -1864,11 +1866,11 @@ function suggestedFilename(scale: number): string {
 
 /**
  * Trims the name down to something a browser download will accept: no path
- * separators, no control characters, no redundant .png the caller would double up.
+ * separators, no control characters, no redundant extension the caller would double up.
  */
 function sanitizeFilename(input: string, fallback: string): string {
   const cleaned = input
-    .replace(/\.png$/i, '')
+    .replace(/\.(png|gif)$/i, '')
     .replace(/[\\/:*?"<>|\x00-\x1f]/g, '')
     .replace(/^\.+/, '')
     .trim();
@@ -1945,11 +1947,29 @@ function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-el<HTMLButtonElement>('export-frames').addEventListener('click', async () => {
+el<HTMLButtonElement>('export-animation').addEventListener('click', () => {
   stopPlayback();
   cancelPolygon();
   finishRotation();
+  exportDialog.showModal();
+});
 
+el<HTMLButtonElement>('export-cancel').addEventListener('click', () => exportDialog.close());
+el<HTMLButtonElement>('export-frames').addEventListener('click', () => {
+  exportDialog.close();
+  void exportSpriteSheet();
+});
+el<HTMLButtonElement>('export-gif').addEventListener('click', () => {
+  exportDialog.close();
+  void exportGif();
+});
+
+/** The start of a suggested name for anything holding the whole animation. */
+function animationStem(): string {
+  return (projectName || 'pixelart').trim().replace(/\s+/g, '-');
+}
+
+async function exportSpriteSheet(): Promise<void> {
   const scale = Number(exportScale.value);
   const sheetWidth = doc.width * scale * frames.length;
   if (sheetWidth > MAX_SHEET_PX) {
@@ -1958,8 +1978,7 @@ el<HTMLButtonElement>('export-frames').addEventListener('click', async () => {
     );
   }
 
-  const base = (projectName || 'pixelart').trim().replace(/\s+/g, '-');
-  const suggested = `${base}-sheet-${doc.width}x${doc.height}-${frames.length}frames`;
+  const suggested = `${animationStem()}-sheet-${doc.width}x${doc.height}-${frames.length}frames`;
   const entered = await promptForName({
     title: 'Export sprite sheet',
     label: 'File name',
@@ -1976,7 +1995,34 @@ el<HTMLButtonElement>('export-frames').addEventListener('click', async () => {
     return status('could not build the sprite sheet');
   }
   status(`exported ${frameWord(frames.length)} as ${name}.png`);
-});
+}
+
+async function exportGif(): Promise<void> {
+  const scale = Number(exportScale.value);
+  const fps = Number(fpsSelect.value);
+  const suggested = `${animationStem()}-${doc.width}x${doc.height}-${fps}fps`;
+  const entered = await promptForName({
+    title: 'Export animated GIF',
+    label: 'File name',
+    value: suggested,
+    hint: `${frameWord(frames.length)} at ${fps} fps, looping — ${doc.width * scale} × ${doc.height * scale}px`,
+    suffix: '.gif',
+  });
+  if (entered === null) return status('export cancelled');
+
+  const name = sanitizeFilename(entered, suggested);
+  try {
+    const bytes = encodeGif(frames, {
+      scale,
+      fps,
+      background: background === null ? null : hexToRgba(background),
+    });
+    downloadBlob(new Blob([bytes], { type: 'image/gif' }), `${name}.gif`);
+  } catch {
+    return status('could not build the GIF');
+  }
+  status(`exported ${frameWord(frames.length)} as ${name}.gif`);
+}
 
 window.addEventListener('keydown', (event) => {
   // Typing in a field owns every key.

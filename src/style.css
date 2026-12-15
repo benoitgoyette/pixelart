@@ -651,6 +651,17 @@ select {
   margin-top: 0;
 }
 
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice-list button {
+  justify-content: center;
+  padding: 10px;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
